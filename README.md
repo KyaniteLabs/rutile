@@ -138,7 +138,7 @@ Documents labeled **Current** describe the live code. Documents labeled **Histor
 
 ## Source and contributing
 
-This repository's `main` is where changes land, by pull request on GitHub ([KyaniteLabs/rutile](https://github.com/KyaniteLabs/rutile)); file public issues there. The private Forgejo copy [git.kyanitelabs.tech/simon/feathermark](https://git.kyanitelabs.tech/simon/feathermark) is not an authority and takes no direct work; it is archived and read-only, and no longer tracks GitHub `main`. Agent and contributor rules: [`AGENTS.md`](AGENTS.md).
+This repository's `main` is where changes land, by pull request on GitHub ([KyaniteLabs/rutile](https://github.com/KyaniteLabs/rutile)); file public issues there. The private Forgejo copy [git.kyanitelabs.tech/simon/feathermark](https://git.kyanitelabs.tech/simon/feathermark) is not an authority and takes no direct work; it is archived and read-only, and no longer tracks GitHub `main`. Agent and contributor rules: [`AGENTS.md`](AGENTS.md). Contributing: [`CONTRIBUTING.md`](https://github.com/KyaniteLabs/.github/blob/main/CONTRIBUTING.md).
 
 ## License
 
