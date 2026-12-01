@@ -1048,7 +1048,6 @@ impl LinuxProductSession {
             .load(path, rutile_core::MAX_DOCUMENT_BYTES)
             .map_err(|error| error.to_string())?;
         self.closed = false;
-        let revision = loaded.document.revision();
         for effect in
             self.core
                 .adopt_opened_document(loaded.document, path.to_path_buf(), loaded.disk)
@@ -2120,7 +2119,7 @@ fn refresh_window_chrome(
     session: &Rc<RefCell<LinuxProductSession>>,
     window: &gtk::ApplicationWindow,
     status_bar: &gtk::Label,
-    last_counts_revision: &Cell<u64>,
+    last_counts_revision: &Cell<Option<Revision>>,
 ) {
     let session_ref = session.borrow();
     let title = if session_ref.has_external_conflict() {
@@ -2138,8 +2137,8 @@ fn refresh_window_chrome(
     }
 
     let revision = session_ref.revision();
-    if last_counts_revision.get() != revision {
-        last_counts_revision.set(revision);
+    if last_counts_revision.get() != Some(revision) {
+        last_counts_revision.set(Some(revision));
         let counts = session_ref.counts();
         let minutes = counts.reading_time_seconds().div_ceil(60);
         status_bar.set_text(&format!(
@@ -2243,7 +2242,7 @@ fn pump_ui_work(
     window: &gtk::ApplicationWindow,
     status_bar: &gtk::Label,
     announcement_bar: &gtk::Label,
-    last_counts_revision: &Cell<u64>,
+    last_counts_revision: &Cell<Option<Revision>>,
     started: Instant,
 ) -> gtk::glib::ControlFlow {
     if session.borrow().is_closed() {
@@ -3219,7 +3218,7 @@ fn build_window(
         let window = window.clone();
         let status_bar = status_bar.clone();
         let announcement_bar = announcement_bar.clone();
-        let last_counts_revision = Cell::new(u64::MAX);
+        let last_counts_revision = Cell::new(None);
         wakeup_rx.attach(None, move |_wakeup| {
             pump_ui_work(
                 &session,
@@ -3244,7 +3243,7 @@ fn build_window(
         let window = window.clone();
         let status_bar = status_bar.clone();
         let announcement_bar = announcement_bar.clone();
-        let last_counts_revision = Cell::new(u64::MAX);
+        let last_counts_revision = Cell::new(None);
         gtk::glib::timeout_add_local(Duration::from_millis(DISK_POLL_MS), move || {
             if session.borrow().is_closed() {
                 return gtk::glib::ControlFlow::Break;
