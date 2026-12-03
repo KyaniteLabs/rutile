@@ -24,6 +24,10 @@
 # Their definitions stay in .forgejo/workflows/verify.yml until those runners
 # exist. Every run says so with a notice in the evidence-aggregate job, so a
 # green portable run is never read as a native-gate pass.
+#
+# Known state: the two cargo-deny jobs are red while the dependency tree carries
+# open RustSec advisories. That red is labelled on the run and never silenced;
+# evidence-aggregate requires both jobs.
 name: verify
 
 on:
@@ -156,6 +160,14 @@ jobs:
         run: |
           . "$HOME/.cargo/env" 2>/dev/null || true
           bash scripts/ci/portable-gate.sh --stage deny --profile "$PROFILE" --job dependency-policy
+      - name: "label: deny stage red (expected while the open advisories are unfixed)"
+        # A label, not a silence: this job stays failed and evidence-aggregate
+        # requires it. Remove this step together with the advisory fix.
+        if: failure()
+        run: |
+          echo "::warning title=deny stage is red::cargo-deny denies warnings and the dependency tree carried open RustSec advisories when CI moved to GitHub (Engineering owns the fix, due 2026-12-08). Red is expected for those advisories only. Read the cargo-deny output above: any advisory outside that set, or any non-advisory deny failure, is a new finding."
+          echo "### deny stage: red (labelled, not silenced)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Expected while the open RustSec advisories are unfixed (Engineering, due 2026-12-08). The job is required by evidence-aggregate. A failure that is not one of those advisories is a new finding." >> "$GITHUB_STEP_SUMMARY"
       - name: retain evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -188,6 +200,12 @@ jobs:
         run: |
           . "$HOME/.cargo/env" 2>/dev/null || true
           bash scripts/ci/portable-gate.sh --stage fuzz-deny --profile "$PROFILE" --job fuzz-dependency-policy
+      - name: "label: deny stage red (expected while the open advisories are unfixed)"
+        if: failure()
+        run: |
+          echo "::warning title=deny stage is red::cargo-deny denies warnings and the fuzz dependency tree carried open RustSec advisories when CI moved to GitHub (Engineering owns the fix, due 2026-12-08). Red is expected for those advisories only. Any other deny failure is a new finding."
+          echo "### deny stage: red (labelled, not silenced)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Expected while the open RustSec advisories are unfixed (Engineering, due 2026-12-08). The job is required by evidence-aggregate." >> "$GITHUB_STEP_SUMMARY"
       - name: retain evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
