@@ -460,4 +460,18 @@ fn inert_prose_containing_security_keywords_is_preserved() {
         rendered_url.body.contains("url(http://evil.example/x.png)"),
         "literal url(http…) prose must be preserved"
     );
+
+    // Code spans may carry literal tag-like text (including malformed tags from
+    // fuzz inputs); the renderer must escape them into inert code elements.
+    for code_html in [
+        "<code>&lt;script&gt;alert(1)&lt;/script&gt;</code>",
+        "<code>]&lt;&gt;m~&gt;??mU<iframe~W[</code>",
+    ] {
+        let md = convert(code_html);
+        let rendered = render_markdown(&md, Revision::new(1)).expect("rendered markdown");
+        let lower = rendered.body.to_ascii_lowercase();
+        assert!(!lower.contains("<script"), "code span leaked <script");
+        assert!(!lower.contains("<iframe"), "code span leaked <iframe");
+        assert!(rendered.body.contains("<code>"));
+    }
 }

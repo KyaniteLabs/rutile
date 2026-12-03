@@ -26,7 +26,10 @@
 //! * each `SaveFault` value produces exactly its typed `SaveOutcome`
 //!   (`None` -> `Committed`, `BeforeRename` -> `NotCommitted`, `AfterRename`
 //!   -> `CommittedDurabilityUnknown`);
-//! * a committed save's on-disk length and reloaded text match the snapshot;
+//! * a committed save's on-disk length and reloaded text match the snapshot,
+//!   except that `load` strips exactly one leading UTF-8 BOM by contract
+//!   (`load_accepts_utf8_and_strips_one_bom`: it is an encoding marker, not
+//!   document text);
 //! * a non-UTF-8 file on disk surfaces a typed `FileError` from `load`.
 
 use std::fs;
@@ -171,7 +174,12 @@ fn assert_typed_outcome(fault: SaveFault, path: &Path, outcome: &SaveOutcome, pa
             let loaded = LocalFileService::new()
                 .load(path, MAX_DOCUMENT_BYTES)
                 .expect("committed save reloads");
-            assert_eq!(loaded.document.snapshot().to_string(), payload);
+            // `load` strips one leading UTF-8 BOM by contract
+            // (`load_accepts_utf8_and_strips_one_bom`); the saved snapshot is
+            // the payload as written, so a BOM-leading payload reloads without
+            // that single marker. Everything else round-trips byte-identically.
+            let expected = payload.strip_prefix('\u{feff}').unwrap_or(payload);
+            assert_eq!(loaded.document.snapshot().to_string(), expected);
         }
         (SaveFault::BeforeRename, SaveOutcome::NotCommitted { reason }) => {
             assert!(

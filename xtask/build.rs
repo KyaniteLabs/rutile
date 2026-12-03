@@ -31,6 +31,17 @@ fn main() {
     )
     .expect("write production runner configuration");
 
+    // The comparator is built either in Rutile's workspace or in its own
+    // scaffold workspace. Bundle the lock used by this build in both cases.
+    let lock = if Path::new("../Cargo.lock").is_file() {
+        "../Cargo.lock"
+    } else {
+        "Cargo.lock"
+    };
+    println!("cargo:rerun-if-changed={lock}");
+    fs::copy(lock, Path::new(&out).join("comparator-seed.lock"))
+        .expect("copy comparator dependency resolution");
+
     embed_release_assets(&out);
 }
 

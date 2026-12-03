@@ -289,36 +289,37 @@ fn git_commit(repo: &Path) -> Result<(), ScaffoldError> {
     Ok(())
 }
 
-/// Generate and commit a `Cargo.lock` for the scaffolded xtask so the isolated
-/// compile is bound to an exact resolution instead of re-resolving against a
-/// registry that may have drifted. The manifest's exact pins keep the locked
-/// versions aligned with the workspace's cached sources, and the lock overrides
-/// any future registry drift for `cargo check --offline`.
+/// Seed the scaffold with the builder's resolved dependencies. A fresh offline
+/// resolution can reject a cached version that was yanked after it was locked.
 fn generate_cargo_lock(repo: &Path) -> Result<(), ScaffoldError> {
     let manifest = repo.join("xtask").join("Cargo.toml");
+    fs::write(
+        manifest.with_file_name("Cargo.lock"),
+        include_bytes!(concat!(env!("OUT_DIR"), "/comparator-seed.lock")),
+    )?;
     let output = {
         // The comparator scaffold is the explicit owner of this cargo invocation;
         // it materialises a lockfile rather than launching an application.
         #[allow(clippy::disallowed_methods)]
         std::process::Command::new("cargo")
-            .args(["generate-lockfile", "--offline", "--manifest-path"])
+            .args(["update", "--workspace", "--offline", "--manifest-path"])
             .arg(&manifest)
             .current_dir(repo)
             .output()
             .map_err(|error| ScaffoldError::Cargo {
-                command: "cargo generate-lockfile".into(),
+                command: "cargo update --workspace".into(),
                 stderr: error.to_string(),
             })?
     };
     if !output.status.success() {
         return Err(ScaffoldError::Cargo {
-            command: "cargo generate-lockfile".into(),
+            command: "cargo update --workspace".into(),
             stderr: String::from_utf8_lossy(&output.stderr).trim().into(),
         });
     }
     if !repo.join("xtask").join("Cargo.lock").exists() {
         return Err(ScaffoldError::Cargo {
-            command: "cargo generate-lockfile".into(),
+            command: "cargo update --workspace".into(),
             stderr: "expected xtask/Cargo.lock was not produced".into(),
         });
     }
