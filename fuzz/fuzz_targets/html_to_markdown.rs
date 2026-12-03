@@ -6,12 +6,10 @@
 //! * `html_to_markdown` never panics (hostile clipboard content is untrusted).
 //! * Output is bounded by `MAX_OUTPUT_BYTES`.
 //! * The produced Markdown is *safe by construction*: it feeds the real
-//!   renderer without panicking and the rendered HTML contains no `<script`,
-//!   no `<iframe`, no `javascript:` URL, and no inline event handler. Because
-//!   `render_markdown` treats every HTML event as escaped text, the true
-//!   safety property is checked against the rendered output rather than a naive
-//!   substring scan of the Markdown (a fenced code block may legitimately
-//!   contain the text `<script>`, which is inert once rendered).
+//!   renderer without panicking and the rendered HTML carries no `<script`, no
+//!   `<iframe`, no executable URL in a link attribute, and no inline event
+//!   handler. Literal scheme and handler names may appear in escaped text
+//!   (see `inert_prose_containing_security_keywords_is_preserved`).
 
 use rutile_core::{MAX_OUTPUT_BYTES, html_to_markdown, render_markdown};
 use libfuzzer_sys::fuzz_target;
@@ -29,31 +27,35 @@ fuzz_target!(|input: &[u8]| {
         "markdown output exceeded its byte cap"
     );
 
-    // The converter must never emit a raw executable tag or scheme.
     let lower = markdown.to_ascii_lowercase();
     assert!(!lower.contains("<script"), "markdown leaked a <script tag");
     assert!(!lower.contains("<iframe"), "markdown leaked an <iframe tag");
-    assert!(
-        !lower.contains("javascript:"),
-        "markdown leaked a javascript: URL"
-    );
 
-    // The Markdown must render safely through the existing pipeline.
+    // Literal scheme and handler names are valid prose. Check the renderer's
+    // quoted attributes, where an executable target or handler would appear.
     let Ok(rendered) = render_markdown(&markdown, rutile_types::Revision::new(1)) else {
         return;
     };
     let body = rendered.body.to_ascii_lowercase();
-    assert!(!body.contains("<script"), "rendered body leaked a script");
-    assert!(!body.contains("<iframe"), "rendered body leaked an iframe");
     assert!(
-        !body.contains("javascript:"),
-        "rendered body leaked a javascript: URL"
+        !body.contains("<script"),
+        "rendered body leaked a script element"
     );
     assert!(
-        !body.contains(" onerror=")
-            && !body.contains(" onload=")
-            && !body.contains(" onclick=")
-            && !body.contains(" onmouseover="),
-        "rendered body leaked an event handler"
+        !body.contains("<iframe"),
+        "rendered body leaked an iframe element"
+    );
+    assert!(
+        !body.contains("data-rutile-url=\"javascript:")
+            && !body.contains("data-rutile-url=\"vbscript:")
+            && !body.contains("data-rutile-url=\"data:"),
+        "rendered body leaked an executable link target"
+    );
+    assert!(
+        !body.contains(" onerror=\"")
+            && !body.contains(" onload=\"")
+            && !body.contains(" onclick=\"")
+            && !body.contains(" onmouseover=\""),
+        "rendered body leaked an event-handler attribute"
     );
 });
