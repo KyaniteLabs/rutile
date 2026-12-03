@@ -8,8 +8,11 @@
 //! * The produced Markdown is *safe by construction*: it feeds the real
 //!   renderer without panicking and the rendered HTML carries no `<script`, no
 //!   `<iframe`, no executable URL in a link attribute, and no inline event
-//!   handler. Literal scheme and handler names may appear in escaped text
-//!   (see `inert_prose_containing_security_keywords_is_preserved`).
+//!   handler. Code spans/blocks may legitimately hold literal `<script>` or
+//!   `<iframe>` text, and literal scheme/handler names may appear in escaped
+//!   prose (see `inert_prose_containing_security_keywords_is_preserved`), so
+//!   the safety invariant is checked against the rendered HTML rather than a
+//!   naive substring scan of the raw Markdown.
 
 use rutile_core::{MAX_OUTPUT_BYTES, html_to_markdown, render_markdown};
 use libfuzzer_sys::fuzz_target;
@@ -27,12 +30,9 @@ fuzz_target!(|input: &[u8]| {
         "markdown output exceeded its byte cap"
     );
 
-    let lower = markdown.to_ascii_lowercase();
-    assert!(!lower.contains("<script"), "markdown leaked a <script tag");
-    assert!(!lower.contains("<iframe"), "markdown leaked an <iframe tag");
-
-    // Literal scheme and handler names are valid prose. Check the renderer's
-    // quoted attributes, where an executable target or handler would appear.
+    // Code spans/blocks can legitimately contain literal `<script>`/`<iframe>`
+    // text, and prose can contain literal scheme/handler names. Check the
+    // rendered HTML, where `render_markdown` escapes all literal HTML text.
     let Ok(rendered) = render_markdown(&markdown, rutile_types::Revision::new(1)) else {
         return;
     };
@@ -48,14 +48,27 @@ fuzz_target!(|input: &[u8]| {
     assert!(
         !body.contains("data-rutile-url=\"javascript:")
             && !body.contains("data-rutile-url=\"vbscript:")
-            && !body.contains("data-rutile-url=\"data:"),
+            && !body.contains("data-rutile-url=\"data:")
+            && !body.contains("data-rutile-url='javascript:")
+            && !body.contains("data-rutile-url='vbscript:")
+            && !body.contains("data-rutile-url='data:")
+            && !body.contains("href=\"javascript:")
+            && !body.contains("href=\"vbscript:")
+            && !body.contains("href=\"data:")
+            && !body.contains("href='javascript:")
+            && !body.contains("href='vbscript:")
+            && !body.contains("href='data:"),
         "rendered body leaked an executable link target"
     );
     assert!(
         !body.contains(" onerror=\"")
             && !body.contains(" onload=\"")
             && !body.contains(" onclick=\"")
-            && !body.contains(" onmouseover=\""),
+            && !body.contains(" onmouseover=\"")
+            && !body.contains(" onerror='")
+            && !body.contains(" onload='")
+            && !body.contains(" onclick='")
+            && !body.contains(" onmouseover='"),
         "rendered body leaked an event-handler attribute"
     );
 });
