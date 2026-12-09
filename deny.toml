@@ -14,11 +14,6 @@ ignore = [
     # ab_glyph (winit). Rutile renders with system fonts via the GUI stack;
     # advisory reports no safe upgrade.
     { id = "RUSTSEC-2026-0192", reason = "transitive via iced cosmic-text/ab_glyph; no safe upgrade" },
-    # curve25519-dalek 4.1.3 (via ed25519-dalek 2.1.1): RUSTSEC-2026-0620 only
-    # affects 4.0.0-4.1.3 when compiled on nightly Rust (AVX-512 backend);
-    # Rutile pins stable rustc 1.88.0 in rust-toolchain.toml, and no semver-compatible
-    # 4.x patch exists (fix is in 5.1.0).
-    { id = "RUSTSEC-2026-0620", reason = "stable rustc 1.88.0 does not enable nightly AVX-512 backend; no 4.x patch" },
 ]
 
 [licenses]
@@ -35,6 +30,12 @@ wildcards = "deny"
 # GUI-stack unification ticket (docs/plan/gui-stack-unification.md).
 skip = [
     { name = "bitflags", version = "1.3.2" },
+    # ed25519-dalek 3.0.0 (xtask release authority) is the only release on
+    # curve25519-dalek 5.1.0, the fix for RUSTSEC-2026-0620. It brings the
+    # RustCrypto 0.11 digest line (block-buffer, cpufeatures, crypto-common,
+    # digest, sha2) next to the 0.10 line that wry 0.55.1 and xtask still use.
+    # Semver-incompatible pair: retest when wry and xtask move to sha2 0.11.
+    { name = "block-buffer", version = "0.12.2" },
     { name = "block2", version = "0.5.1" },
     { name = "calloop", version = "0.13.0" },
     { name = "calloop-wayland-source", version = "0.3.0" },
@@ -42,6 +43,9 @@ skip = [
     # password check; blake3 (rutile-core) stays on 0.3. Semver-incompatible
     # pair: retest when blake3 moves to 0.6.
     { name = "constant_time_eq", version = "0.6.2" },
+    { name = "cpufeatures", version = "0.3.1" },
+    { name = "crypto-common", version = "0.2.2" },
+    { name = "digest", version = "0.11.3" },
     { name = "font-types", version = "0.10.1" },
     { name = "getrandom", version = "0.2.17" },
     { name = "getrandom", version = "0.3.3" },
@@ -60,6 +64,7 @@ skip = [
     { name = "redox_syscall", version = "0.5.18" },
     { name = "rustc-hash", version = "1.1.0" },
     { name = "rustix", version = "0.38.44" },
+    { name = "sha2", version = "0.11.3" },
     { name = "skrifa", version = "0.37.0" },
     { name = "smithay-client-toolkit", version = "0.19.2" },
     { name = "syn", version = "1.0.109" },
