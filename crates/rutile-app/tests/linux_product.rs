@@ -212,7 +212,7 @@ fn product_session_edits_through_the_bounded_renderer_and_stages_preview() {
     let mut session = LinuxProductSession::new().unwrap();
     session.replace_all("# Rutile\n\nHello.", 10).unwrap();
 
-    assert_eq!(session.revision(), 1);
+    assert_eq!(session.revision(), Revision::new(1));
     assert!(session.dirty());
     assert_eq!(session.undo(20).as_deref(), Some(STARTER_DOCUMENT));
     assert_eq!(session.redo(30).as_deref(), Some("# Rutile\n\nHello."));
@@ -223,7 +223,7 @@ fn product_session_edits_through_the_bounded_renderer_and_stages_preview() {
     let NativeRenderOutcome::Navigate { revision, url } = outcome else {
         panic!("the current render must navigate");
     };
-    assert_eq!(revision, 3);
+    assert_eq!(revision, Revision::new(3));
     assert!(url.starts_with("rutile://preview/v1/document/3/"));
     assert_eq!(
         session
@@ -341,13 +341,14 @@ fn scroll_sink_script_contains_only_the_typed_delivery() {
 
     let mut host = PreviewHost::new();
     let page = Arc::from(b"<main></main>".as_slice());
-    let render = rutile_protocol::RenderUrl::new(7, [0x22; 16]);
+    let render = rutile_protocol::RenderUrl::new(Revision::new(7), [0x22; 16]);
     let url = format!("rutile://preview{}", render.document_path());
     host.stage_document(render, page).unwrap();
     assert!(host.allow_navigation(&url, rutile_app::preview_host::NavigationKind::AppInitiated));
 
     let mut capture = Capture::default();
-    host.deliver_scroll_to(&mut capture, 7, 12, 9).unwrap();
+    host.deliver_scroll_to(&mut capture, Revision::new(7), 12, InteractionId::new(9))
+        .unwrap();
     let script = capture.0.unwrap();
     assert!(
         script.starts_with(
@@ -360,8 +361,13 @@ fn scroll_sink_script_contains_only_the_typed_delivery() {
 
 #[test]
 fn scroll_controller_owns_revisioned_leases_and_suppresses_echoes() {
-    let mut controller =
-        LinuxScrollController::new(7, 100, [(0, 49, 0), (50, 100, 1)], 41).unwrap();
+    let mut controller = LinuxScrollController::new(
+        Revision::new(7),
+        100,
+        [(0, 49, 0), (50, 100, 1)],
+        InteractionId::new(41),
+    )
+    .unwrap();
     let source = controller
         .source_user(
             60,
@@ -380,7 +386,7 @@ fn scroll_controller_owns_revisioned_leases_and_suppresses_echoes() {
         panic!("source gesture must target preview")
     };
     assert_eq!(source_start, 50);
-    assert_eq!(interaction_id, 41);
+    assert_eq!(interaction_id, InteractionId::new(41));
     assert_eq!(
         controller
             .preview(
@@ -399,7 +405,7 @@ fn scroll_controller_owns_revisioned_leases_and_suppresses_echoes() {
         controller
             .preview(
                 60,
-                999,
+                InteractionId::new(999),
                 true,
                 ScrollClock {
                     monotonic_ms: 200,
@@ -409,9 +415,9 @@ fn scroll_controller_owns_revisioned_leases_and_suppresses_echoes() {
             .unwrap(),
         LinuxScrollDispatch::Source {
             source_start: 50,
-            interaction_id: InteractionId::new(42),
+            interaction_id,
             ..
-        }
+        } if interaction_id == InteractionId::new(42)
     ));
 }
 
@@ -486,12 +492,17 @@ fn assert_programmatic_adjustment_preserves_the_scroll_lease() {
             }
         });
 
-    let mut controller =
-        LinuxScrollController::new(0, document.len_bytes(), [(0, 4, 0), (5, 105, 1)], 41).unwrap();
+    let mut controller = LinuxScrollController::new(
+        Revision::new(0),
+        document.len_bytes(),
+        [(0, 4, 0), (5, 105, 1)],
+        InteractionId::new(41),
+    )
+    .unwrap();
     let LinuxScrollDispatch::Source { interaction_id, .. } = controller
         .preview(
             50,
-            999,
+            InteractionId::new(999),
             true,
             ScrollClock {
                 monotonic_ms: 1,
@@ -504,7 +515,7 @@ fn assert_programmatic_adjustment_preserves_the_scroll_lease() {
     };
     adapter
         .borrow_mut()
-        .scroll_to_byte(0, 50, interaction_id)
+        .scroll_to_byte(Revision::new(0), 50, interaction_id)
         .unwrap();
     scrolled
         .vadjustment()
@@ -526,7 +537,7 @@ fn assert_programmatic_adjustment_preserves_the_scroll_lease() {
             .unwrap(),
         LinuxScrollDispatch::Suppressed
     );
-    assert_eq!(controller.next_interaction_id(), 42);
+    assert_eq!(controller.next_interaction_id(), InteractionId::new(42));
     window.close();
 }
 
