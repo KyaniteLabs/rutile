@@ -996,3 +996,43 @@ fn normalize_document(body: &str) -> String {
     }
     output.trim_matches('\n').to_string()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::push_link;
+
+    #[test]
+    fn push_link_allowlists_only_http_https_and_mailto_schemes() {
+        for (href, inner, expected) in [
+            (
+                Some("http://example.com/a"),
+                "http",
+                "[http](http://example.com/a)",
+            ),
+            (
+                Some("HTTPS://Example.COM/b"),
+                "https",
+                "[https](https://example.com/b)",
+            ),
+            (
+                Some("mailto:hi@example.com"),
+                "mail",
+                "[mail](mailto:hi@example.com)",
+            ),
+            (Some("javascript:alert(1)"), "click", "click"),
+            (Some("java&#115;cript:alert(1)"), "entity", "entity"),
+            (Some("vbscript:msgbox(1)"), "vbs", "vbs"),
+            (
+                Some("data:text/html,<script>alert(1)</script>"),
+                "data",
+                "data",
+            ),
+            (Some("ftp://files.example.com/x"), "ftp", "ftp"),
+            (None, "nohref", "nohref"),
+        ] {
+            let mut output = String::new();
+            push_link(&mut output, href, inner);
+            assert_eq!(output, expected, "href={href:?}");
+        }
+    }
+}
