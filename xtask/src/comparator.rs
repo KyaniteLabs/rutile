@@ -77,7 +77,7 @@ license = "MIT"
 
 [workspace.dependencies]
 clap = { version = "=4.5.41", features = ["derive", "env"] }
-ed25519-dalek = "=2.1.1"
+ed25519-dalek = "=3.0.0"
 rutile-protocol = { path = "../contracts/rutile-protocol" }
 getrandom = "=0.3.3"
 hex = "=0.4.3"
