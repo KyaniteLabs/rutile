@@ -18,12 +18,12 @@
 # xtask-test, production build, cargo-deny for the workspace and the fuzz crate,
 # bounded fuzz smoke) and the evidence fan-in.
 #
-# NOT ported: macos-native-smoke, linux-native-smoke and package-{macos,linux}.
-# They need provisioned self-hosted runners (macOS arm64 with a display session;
-# Linux x11 with Xvfb + D-Bus) that this repository does not have on GitHub.
-# Their definitions stay in .forgejo/workflows/verify.yml until those runners
-# exist. Every run says so with a notice in the evidence-aggregate job, so a
-# green portable run is never read as a native-gate pass.
+# NOT ported: macos-native-smoke and package-{macos,linux}. They need
+# provisioned runners (macOS arm64 with a display session; package provenance)
+# that this repository does not have on GitHub. The Linux native smoke runs on
+# GitHub-hosted ubuntu-24.04. Every run says which gates remain unavailable with
+# a notice in the evidence-aggregate job; a green run does not imply that the
+# remaining native/package gates passed.
 #
 # Known state: the two cargo-deny jobs are red while the dependency tree carries
 # open RustSec advisories. That red is labelled on the run and never silenced;
