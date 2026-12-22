@@ -8,6 +8,18 @@ fn main() {
     let smoke = false;
     let mut path = None;
     for argument in std::env::args_os().skip(1) {
+        // `--version` answers on stdout and exits 0 before any native shell
+        // starts, on every feature set. It is the installer's post-install
+        // check and is deliberately not part of `test-control`: it opens no
+        // window, reads no environment, and is a standard CLI convention.
+        if argument == "--version" {
+            println!(
+                "{} {}",
+                rutile_app::brand::PRODUCT_NAME,
+                env!("CARGO_PKG_VERSION")
+            );
+            return;
+        }
         #[cfg(feature = "test-control")]
         if argument == "--native-smoke" {
             smoke = true;
