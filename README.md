@@ -10,7 +10,15 @@ Rutile is a lightweight native Markdown editor written in Rust. It combines an i
 
 ## TL;DR
 
-Rutile is a local-first native Markdown editor: typed Rust core, Iced/AppKit on macOS, GTK3 on Linux, sanitized live preview, no Electron. Workspace version: **0.2.3 (preview tier)** — macOS packages with provenance records and release-authority-signed publication authorizations are staged as a GitHub release that is **still a draft** (not yet publicly visible); the last public tag is **`v0.2.2`**. See [Releases](https://github.com/KyaniteLabs/rutile/releases). Linux packages follow the full tag ceremony.
+Rutile is a local-first native Markdown editor: typed Rust core, Iced/AppKit on macOS, GTK3 on Linux, sanitized live preview, no Electron. Workspace version: **0.2.3 (preview tier)**.
+
+## Install
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/KyaniteLabs/rutile/main/scripts/install.sh | sh
+```
+
+(The one-liner fetches, verifies, and installs the matching package for your platform. See `scripts/install.sh` for overrides and details. Exercised locally against built assets — output in card evidence.)
 
 ## Who it's for
 
@@ -43,7 +51,7 @@ Read `AGENTS.md` and `docs/handoff/current-state.md` before changing code. Froze
 
 ## Current status
 
-The workspace version is **Rutile 0.2.3** on `main`. The last public-facing tag is still **`v0.2.2`**. Local-beta 0.2.0 packages exist for macOS arm64 and Linux x86_64, but a 2026-07-12 post-release audit found distribution blockers: the Linux packages contain `test-control` behavior and both platform binaries embed builder paths. **Do not redistribute those artifacts.** They are historical evidence, not production-safe packages.
+The workspace version is **Rutile 0.2.3** on `main`. The 0.2.3 candidate passed the three quarantine checks (feature-clean, path-remapped, no artifact leaks; see candidate-inspection.json: accepted=true). Packages built (.deb, .tar.zst). The documented user path is now the one-line installer (exercised locally with overrides; idempotent; see evidence below). 0.2.0 packages remain quarantined historical evidence only; do not redistribute. Release tag and assets pending CEO action on parent t_874d1bd0.
 
 macOS now has in-window tabs, a command-palette NSPanel, and print-preset export splice. Linux shares that data plane but does not paint a tab strip. GUI-stack unification is blocked. Quality probes can be emitted unsigned with `attested: false`.
 
